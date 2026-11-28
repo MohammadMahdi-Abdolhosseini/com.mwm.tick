@@ -1,0 +1,5 @@
+{
+  "name": "Mwm.Tick.Samples.SharedViewTicks",
+  "rootNamespace": "Mwm.Tick.Samples",
+  "references": ["Mwm.Tick", "Mwm.Tick.Unity"]
+}

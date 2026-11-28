@@ -2,33 +2,22 @@
 
 Install `package.json` through **Window > Package Manager > Install package from disk**. Game assemblies using the scheduler reference `Mwm.Tick`. Assemblies that use the Unity driver also reference `Mwm.Tick.Unity`.
 
-## Drive from Unity FixedUpdate
+## Share one scheduler across views
 
-Add a `FixedTickDriver` to the GameObject that owns the scheduler. Assign that driver to each consumer or pass its `Scheduler` from your scene or game bootstrap. The driver uses Unity's current `Time.fixedDeltaTime` and follows scaled game time. Disabling the driver pauses its scheduler.
+Import **Shared View Ticks** from the package's **Samples** tab. Add `ViewTickBootstrap` to an active root GameObject in your startup scene and configure the accompanying `FixedTickDriver`. The bootstrap owns the shared scheduler across scene loads. Load it before enabling any consuming views.
 
 ```csharp
-using Mwm.Tick;
-using UnityEngine;
-
-public sealed class StatusDisplay : MonoBehaviour, ITickable
-{
-    [SerializeField] private FixedTickDriver _driver;
-    [SerializeField, Min(0)] private float _intervalMilliseconds = 100f;
-
-    public bool IsActive => isActiveAndEnabled;
-
-    private void OnEnable() => _driver.Scheduler.Register(this, _intervalMilliseconds);
-
-    private void OnDisable() => _driver.Scheduler.Unregister(this);
-
-    public void Tick(float deltaTime)
-    {
-        // Refresh the display using the elapsed game time in seconds.
-    }
-}
+private void OnEnable() => ViewTicks.Register(this, intervalMilliseconds: 100);
+private void OnDisable() => ViewTicks.Unregister(this);
 ```
 
-For a game with its own simulation loop, create a `TickScheduler` with the initial fixed step in seconds, pass it to consumers, and call `Advance(stepSeconds)` once per simulation step. The core has no Unity dependencies.
+The [Shared View Ticks sample](Samples~/SharedViewTicks/README.md) shows a complete `ITickable` view and its assembly references.
+
+## Use a scene-local scheduler
+
+Add a `FixedTickDriver` to the scene and pass its `Scheduler` to consumers from the scene bootstrap or prefab factory before activation. Each driver uses Unity's current `Time.fixedDeltaTime` and follows scaled game time. Disabling a driver pauses its scheduler.
+
+For a custom simulation loop, create a `TickScheduler` with the initial fixed step in seconds and call `Advance(stepSeconds)` once per step.
 
 ## Set the interval and cap
 
@@ -42,6 +31,6 @@ Call `Unregister` when a consumer disables or is destroyed. An inactive consumer
 
 ## Adopt from Deckfleet or Porrang
 
-Add the package and a `FixedTickDriver` at the scope currently owning the old manager. Replace `TickManager.Instance` calls with the chosen driver's scheduler and switch consumers to `Mwm.Tick.ITickable`. The methods `IsActive` and `Tick(float)` use the same signatures. Migrate scene or prefab references to the new driver before removing the original manager script. Start timing-sensitive callers with `Register(this)` and assign millisecond intervals where a lower update frequency is acceptable.
+Add the package and set up the shared view bootstrap. Switch views from `TickManager.Instance.Register` and `TickManager.Instance.Unregister` to `ViewTicks.Register` and `ViewTicks.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Start timing-sensitive callers with `Register(this)` and assign millisecond intervals where a lower update frequency is acceptable.
 
-The package declares Unity 6000.0 as its minimum. On Windows, the package passed 10 Edit Mode tests and one Play Mode test in Unity 6000.4.11f1. The runtime also compiled against Unity 6000.0.25f1 assemblies. Player targets remain unverified.
+The package declares Unity 6000.0 as its minimum. On Windows, the package passed 10 Edit Mode tests and one Play Mode test in Unity 6000.4.11f1. A separate Play Mode test verified registration, duplicate bootstrap handling, and teardown with the sample copied into a consuming project. The runtime also compiled against Unity 6000.0.25f1 assemblies. Player targets remain unverified.

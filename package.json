@@ -1,8 +1,15 @@
 {
   "name": "com.mwm.tick",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "MWM Tick",
   "description": "Fixed-step scheduling with millisecond intervals, automatic staggering, and a configurable callback cap.",
   "unity": "6000.0",
-  "license": "MIT"
+  "license": "MIT",
+  "samples": [
+    {
+      "displayName": "Shared View Ticks",
+      "description": "Configure one fixed-step scheduler at game startup and register views without per-prefab driver assignments.",
+      "path": "Samples~/SharedViewTicks"
+    }
+  ]
 }
