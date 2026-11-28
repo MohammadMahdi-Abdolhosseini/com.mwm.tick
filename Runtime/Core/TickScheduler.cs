@@ -21,7 +21,7 @@ namespace Mwm.Tick
         private double _firstFutureDeadline;
         private long _stepIndex;
         private long _nextOrder;
-        private int _maxScheduledCallbacksPerStep;
+        private int _maxIntervalCallbacksPerStep;
         private bool _advancing;
 
         public TickScheduler(double fixedStepSeconds, Action<Exception> onCallbackException = null)
@@ -31,22 +31,26 @@ namespace Mwm.Tick
             _onCallbackException = onCallbackException;
         }
 
-        /// <summary>Limits attempts for millisecond registrations. Zero allows all due work.</summary>
-        public int MaxScheduledCallbacksPerStep
+        /// <summary>Limits callback attempts per step for positive intervals. Zero allows all due work.</summary>
+        public int MaxIntervalCallbacksPerStep
         {
-            get => _maxScheduledCallbacksPerStep;
+            get => _maxIntervalCallbacksPerStep;
             set
             {
                 if (value < 0)
                     throw new ArgumentOutOfRangeException(nameof(value));
 
-                _maxScheduledCallbacksPerStep = value;
+                _maxIntervalCallbacksPerStep = value;
             }
         }
 
         public int RegisteredCount => _entries.Count;
-        public int LastStepScheduledCallbacks { get; private set; }
-        public bool HasOverdueWork => _dueEntries.Count > 0 && _dueEntries.First.Due <= _dueThrough;
+
+        /// <summary>Counts interval callbacks started on the last step, including those that threw.</summary>
+        public int LastStepIntervalCallbackAttempts { get; private set; }
+
+        /// <summary>Indicates whether any interval callbacks are due and still waiting.</summary>
+        public bool HasIntervalBacklog => _dueEntries.Count > 0 && _dueEntries.First.Due <= _dueThrough;
 
         /// <summary>Registers an every-step callback outside the scheduled callback cap.</summary>
         public bool Register(ITickable tickable) => Register(tickable, 0);
@@ -133,8 +137,8 @@ namespace Mwm.Tick
             double tolerance = Math.Max(fixedStepSeconds * StepTolerance, _elapsed * DoubleRelativePrecision);
             _dueThrough = _elapsed + tolerance;
             _firstFutureDeadline = _dueThrough + tolerance;
-            LastStepScheduledCallbacks = 0;
-            int cap = _maxScheduledCallbacksPerStep;
+            LastStepIntervalCallbackAttempts = 0;
+            int cap = _maxIntervalCallbacksPerStep;
             try
             {
                 int fixedCount = _fixedEntries.Count;
@@ -148,7 +152,7 @@ namespace Mwm.Tick
                     Dispatch(entry, scheduled: false);
                 }
 
-                while ((cap == 0 || LastStepScheduledCallbacks < cap) && HasOverdueWork)
+                while ((cap == 0 || LastStepIntervalCallbackAttempts < cap) && HasIntervalBacklog)
                 {
                     var entry = _dueEntries.First;
                     _dueEntries.Remove(entry);
@@ -204,7 +208,7 @@ namespace Mwm.Tick
             var deltaTime = (float)(_elapsed - entry.LastRun);
             entry.LastRun = _elapsed;
             if (scheduled)
-                LastStepScheduledCallbacks++;
+                LastStepIntervalCallbackAttempts++;
 
             try
             {

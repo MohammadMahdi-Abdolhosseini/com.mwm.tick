@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2]
+
+- Changed the Unity Package Manager display name to **MWM Tick Scheduler**.
+- Renamed `MaxScheduledCallbacksPerStep` to `MaxIntervalCallbacksPerStep` on the scheduler and driver. Existing Inspector values migrate automatically.
+- Renamed `LastStepScheduledCallbacks` to `LastStepIntervalCallbackAttempts` and `HasOverdueWork` to `HasIntervalBacklog`. Update code that uses the previous names. Dispatch behavior is unchanged.
+
 ## [0.1.1]
 
 - Added the Shared View Ticks sample with a game-owned `ViewTickBootstrap` and static `ViewTicks` registration for views.

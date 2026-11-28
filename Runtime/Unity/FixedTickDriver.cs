@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Mwm.Tick
 {
@@ -7,23 +8,24 @@ namespace Mwm.Tick
     public sealed class FixedTickDriver : MonoBehaviour
     {
         [SerializeField, Min(0)]
-        [Tooltip("Maximum millisecond-scheduled callbacks per fixed step. Zero allows all due work.")]
-        private int _maxScheduledCallbacksPerStep;
+        [FormerlySerializedAs("_maxScheduledCallbacksPerStep")]
+        [Tooltip("Maximum callbacks registered with a positive interval per fixed step. Zero allows all due work.")]
+        private int _maxIntervalCallbacksPerStep;
 
         private TickScheduler _scheduler;
 
         public TickScheduler Scheduler => _scheduler ??= new TickScheduler(Time.fixedDeltaTime, Debug.LogException)
         {
-            MaxScheduledCallbacksPerStep = Mathf.Max(0, _maxScheduledCallbacksPerStep)
+            MaxIntervalCallbacksPerStep = Mathf.Max(0, _maxIntervalCallbacksPerStep)
         };
 
-        public int MaxScheduledCallbacksPerStep
+        public int MaxIntervalCallbacksPerStep
         {
-            get => Scheduler.MaxScheduledCallbacksPerStep;
+            get => Scheduler.MaxIntervalCallbacksPerStep;
             set
             {
-                Scheduler.MaxScheduledCallbacksPerStep = value;
-                _maxScheduledCallbacksPerStep = value;
+                Scheduler.MaxIntervalCallbacksPerStep = value;
+                _maxIntervalCallbacksPerStep = value;
             }
         }
 

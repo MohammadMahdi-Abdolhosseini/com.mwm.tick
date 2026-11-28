@@ -1,7 +1,7 @@
 {
   "name": "com.mwm.tick",
-  "version": "0.1.1",
-  "displayName": "MWM Tick",
+  "version": "0.1.2",
+  "displayName": "MWM Tick Scheduler",
   "description": "Fixed-step scheduling with millisecond intervals, automatic staggering, and a configurable callback cap.",
   "unity": "6000.0",
   "license": "MIT",

@@ -58,7 +58,7 @@ namespace Mwm.Tick.Tests
         [Test]
         public void CapDefersScheduledWorkAndPreservesElapsedTime()
         {
-            var scheduler = new TickScheduler(FixedStep) { MaxScheduledCallbacksPerStep = 1 };
+            var scheduler = new TickScheduler(FixedStep) { MaxIntervalCallbacksPerStep = 1 };
             var scheduledDeltas = new List<float>();
             int fixedCalls = 0;
             scheduler.Register(new Tickable(_ => fixedCalls++));
@@ -67,10 +67,10 @@ namespace Mwm.Tick.Tests
 
             scheduler.Advance(FixedStep);
             scheduler.Advance(FixedStep);
-            Assert.IsTrue(scheduler.HasOverdueWork);
+            Assert.IsTrue(scheduler.HasIntervalBacklog);
             scheduler.Advance(FixedStep);
 
-            Assert.IsFalse(scheduler.HasOverdueWork);
+            Assert.IsFalse(scheduler.HasIntervalBacklog);
             Assert.AreEqual(3, fixedCalls);
             Assert.AreEqual(2, scheduledDeltas.Count);
             Assert.AreEqual(0.04f, scheduledDeltas[0], 1e-6f);
@@ -80,7 +80,7 @@ namespace Mwm.Tick.Tests
         [Test]
         public void SustainedOverloadLetsOldestWorkRunWithoutCatchUpBursts()
         {
-            var scheduler = new TickScheduler(FixedStep) { MaxScheduledCallbacksPerStep = 1 };
+            var scheduler = new TickScheduler(FixedStep) { MaxIntervalCallbacksPerStep = 1 };
             var calls = new List<int>();
             scheduler.Register(new Tickable(_ => calls.Add(1)), 1);
             scheduler.Register(new Tickable(_ => calls.Add(2)), 1);
@@ -137,7 +137,7 @@ namespace Mwm.Tick.Tests
         [Test]
         public void InactiveWorkDoesNotConsumeTheCallbackCap()
         {
-            var scheduler = new TickScheduler(FixedStep) { MaxScheduledCallbacksPerStep = 1 };
+            var scheduler = new TickScheduler(FixedStep) { MaxIntervalCallbacksPerStep = 1 };
             int calls = 0;
             scheduler.Register(new Tickable(_ => Assert.Fail()) { IsActive = false }, 1);
             scheduler.Register(new Tickable(_ => calls++), 1);
@@ -161,6 +161,7 @@ namespace Mwm.Tick.Tests
 
             Assert.AreEqual(1, errors.Count);
             Assert.AreEqual(1, calls);
+            Assert.AreEqual(2, scheduler.LastStepIntervalCallbackAttempts);
         }
 
         [Test]

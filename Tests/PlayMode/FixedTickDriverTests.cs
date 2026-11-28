@@ -19,7 +19,7 @@ namespace Mwm.Tick.Tests
                 float stepSeconds = Time.fixedDeltaTime;
                 driver.Scheduler.Register(first, stepSeconds * 500d);
                 driver.Scheduler.Register(second, stepSeconds * 500d);
-                driver.Scheduler.MaxScheduledCallbacksPerStep = 1;
+                driver.Scheduler.MaxIntervalCallbacksPerStep = 1;
 
                 for (int i = 0; i < 5 && second.CallCount == 0; i++)
                     yield return new WaitForFixedUpdate();
