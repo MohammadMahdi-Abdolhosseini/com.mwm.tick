@@ -11,7 +11,8 @@ using UnityEngine;
 
 public sealed class StatusDisplay : MonoBehaviour, ITickable
 {
-    [SerializeField, Min(0)] private float _intervalMilliseconds = 100;
+    private const float DefaultRefreshIntervalMilliseconds = 100f;
+    [SerializeField, Min(0)] private float _intervalMilliseconds = DefaultRefreshIntervalMilliseconds;
 
     public bool IsActive => isActiveAndEnabled;
 
