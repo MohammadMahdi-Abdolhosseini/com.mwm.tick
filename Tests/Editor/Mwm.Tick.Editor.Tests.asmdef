@@ -1,0 +1,8 @@
+{
+  "name": "Mwm.Tick.Editor.Tests",
+  "rootNamespace": "Mwm.Tick.Tests",
+  "references": ["Mwm.Tick"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

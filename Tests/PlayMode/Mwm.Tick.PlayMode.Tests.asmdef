@@ -1,0 +1,7 @@
+{
+  "name": "Mwm.Tick.PlayMode.Tests",
+  "rootNamespace": "Mwm.Tick.Tests",
+  "references": ["Mwm.Tick", "Mwm.Tick.Unity"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

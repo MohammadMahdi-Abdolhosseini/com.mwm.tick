@@ -1,0 +1,5 @@
+{
+  "name": "Mwm.Tick.Unity",
+  "rootNamespace": "Mwm.Tick",
+  "references": ["Mwm.Tick"]
+}
