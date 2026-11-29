@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0]
+
+- Generalized package adoption guidance for use across Unity projects.
+
 ## [0.3.0]
 
 - Added built-in `Mwm.Tick.GameTick` with one persistent Unity driver initialized before scene code. Removed the bootstrap sample from new installations.

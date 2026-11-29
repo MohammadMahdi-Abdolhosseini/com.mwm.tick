@@ -41,7 +41,7 @@ Direct calls to `TickScheduler.Register(tickable)` retain every-step critical be
 
 Call `Unregister` when a consumer disables or is destroyed. An inactive consumer is removed when its next tick becomes eligible. A duplicate registration leaves the timing intact. To change an existing interval, unregister and register again. A callback can unregister pending work immediately. Work registered from inside a callback first becomes eligible on a later step.
 
-## Adopt from Deckfleet or Porrang
+## Adopt in a Unity project
 
 Add the package and switch consumers to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Assign critical priority to timing-sensitive callers.
 
