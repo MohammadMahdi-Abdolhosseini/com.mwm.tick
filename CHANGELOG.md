@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.3]
+
+- Renamed the sample initializer to `SharedTickBootstrap` for use with any tick consumer. Keep the existing script GUID when updating an imported sample and update code references to the new class name.
+
 ## [0.1.2]
 
 - Changed the Unity Package Manager display name to **MWM Tick Scheduler**.

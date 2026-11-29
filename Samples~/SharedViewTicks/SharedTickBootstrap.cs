@@ -5,7 +5,7 @@ namespace Mwm.Tick.Samples
     [DefaultExecutionOrder(-1000)]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(FixedTickDriver))]
-    public sealed class ViewTickBootstrap : MonoBehaviour
+    public sealed class SharedTickBootstrap : MonoBehaviour
     {
         private TickScheduler _ownedScheduler;
 
@@ -14,7 +14,7 @@ namespace Mwm.Tick.Samples
             var driver = GetComponent<FixedTickDriver>();
             if (transform.parent != null || !driver.enabled)
             {
-                Debug.LogError("ViewTickBootstrap requires a root GameObject and an enabled FixedTickDriver.", this);
+                Debug.LogError("SharedTickBootstrap requires a root GameObject and an enabled FixedTickDriver.", this);
                 return;
             }
 

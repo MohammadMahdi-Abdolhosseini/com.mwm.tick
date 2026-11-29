@@ -4,7 +4,7 @@ Install `package.json` through **Window > Package Manager > Install package from
 
 ## Share one scheduler across views
 
-Import **Shared View Ticks** from the package's **Samples** tab. Add `ViewTickBootstrap` to an active root GameObject in your startup scene and configure the accompanying `FixedTickDriver`. The bootstrap owns the shared scheduler across scene loads. Load it before enabling any consuming views.
+Import **Shared View Ticks** from the package's **Samples** tab. Add `SharedTickBootstrap` to an active root GameObject in your startup scene and configure the accompanying `FixedTickDriver`. The bootstrap owns the shared scheduler across scene loads. Load it before enabling any consuming views.
 
 ```csharp
 private const int RefreshIntervalMilliseconds = 100;

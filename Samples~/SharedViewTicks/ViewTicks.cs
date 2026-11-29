@@ -11,7 +11,7 @@ namespace Mwm.Tick.Samples
         public static bool Register(ITickable view, double intervalMilliseconds = 0, bool stagger = true)
         {
             var scheduler = _scheduler ?? throw new InvalidOperationException(
-                "View ticks are unavailable. Add ViewTickBootstrap to the startup scene and initialize it before enabling views.");
+                "View ticks are unavailable. Add SharedTickBootstrap to the startup scene and initialize it before enabling tick consumers.");
             return scheduler.Register(view, intervalMilliseconds, stagger);
         }
 
