@@ -1,10 +1,10 @@
 # MWM Tick Scheduler
 
-Install `package.json` through **Window > Package Manager > Install package from disk**. Game assemblies using the scheduler reference `Mwm.Tick`. Assemblies that use the Unity driver also reference `Mwm.Tick.Unity`.
+Install `package.json` through **Window > Package Manager > Install package from disk**. Game assemblies with assembly definitions reference `Mwm.Tick` for `ITickable` and `TickScheduler`, and `Mwm.Tick.Unity` for `GameTick` and `FixedTickDriver`. The C# namespace is `Mwm.Tick`.
 
-## Share one scheduler across views
+## Use the game-wide scheduler
 
-Import **Shared View Ticks** from the package's **Samples** tab. Add `GameTickBootstrap` to an active root GameObject in your startup scene and configure the accompanying `FixedTickDriver`. The bootstrap owns the shared scheduler across scene loads. Load it before enabling any consuming views.
+Unity starts one game-wide driver before the first scene's `Awake` and keeps it across scene loads. Implement `ITickable` on the consumer and register from `OnEnable`.
 
 ```csharp
 private const int RefreshIntervalMilliseconds = 100;
@@ -13,7 +13,11 @@ private void OnEnable() => GameTick.Register(this, intervalMilliseconds: Refresh
 private void OnDisable() => GameTick.Unregister(this);
 ```
 
-The [Shared View Ticks sample](Samples~/SharedViewTicks/README.md) shows a complete `ITickable` view and its assembly references.
+The global driver uses the default adaptive budget. To tune it in game code, call `GameTick.ConfigureFrameBudget` and set `GameTick.MaxIntervalCallbacksPerStep`.
+
+### Upgrade from the bootstrap sample
+
+Remove the imported **Shared View Ticks** scripts and the `GameTickBootstrap` component from scenes or prefabs. Replace `using Mwm.Tick.Samples;` with `using Mwm.Tick;` and update assembly references as above. Move any custom settings from the old bootstrap driver to the global configuration calls.
 
 ## Use a scene-local scheduler
 
@@ -23,7 +27,7 @@ For a custom simulation loop, create a `TickScheduler` with the initial fixed st
 
 ## Set the interval and cap
 
-The `GameTick` sample defaults to `TickPriority.Deferrable`, including `GameTick.Register(this)`. Even with no requested interval, a deferrable callback can wait until a later rendered frame. Use `GameTick.Register(this, priority: TickPriority.Critical)` for work that must run every fixed step. With a positive interval, critical callbacks run on the fixed step when they become due and skip automatic staggering.
+`GameTick.Register(this)` defaults to `TickPriority.Deferrable`. Even with no requested interval, a deferrable callback can wait until a later rendered frame. Use `GameTick.Register(this, priority: TickPriority.Critical)` for work that must run every fixed step. With a positive interval, critical callbacks run on the fixed step when they become due and skip automatic staggering.
 
 The driver shares one wall-clock budget across all fixed steps in a rendered frame. It reduces that budget toward its configured minimum as smoothed frame time rises above the target. The defaults are 50 FPS and a budget between 0.25 ms and 2 ms. The oldest due deferrable work receives at least one attempt per rendered frame that has a fixed step. Callbacks already running finish, so a single expensive callback can overrun the budget. Overload can increase latency. The scheduler coalesces missed repetitions and gives the callback its actual elapsed game time.
 
@@ -39,6 +43,6 @@ Call `Unregister` when a consumer disables or is destroyed. An inactive consumer
 
 ## Adopt from Deckfleet or Porrang
 
-Add the package and set up `GameTickBootstrap`. Switch consumers to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Assign critical priority to timing-sensitive callers.
+Add the package and switch consumers to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Assign critical priority to timing-sensitive callers.
 
-The package declares Unity 6000.0 as its minimum. Version 0.2.0 passed 13 Edit Mode and two Play Mode tests on Windows in Unity 6000.4.11f1. The sample also compiled in the test project. Frame-rate gains in a consuming game and player targets remain unmeasured.
+The package declares Unity 6000.0 as its minimum. Version 0.3.0 passed 13 Edit Mode and three Play Mode tests on Windows in Unity 6000.4.11f1, including automatic startup and scene unload. Frame-rate gains in a consuming game and player targets remain unmeasured.

@@ -53,6 +53,20 @@ namespace Mwm.Tick
             }
         }
 
+        public void ConfigureFrameBudget(float targetFramesPerSecond, float maximumMilliseconds, float minimumMilliseconds)
+        {
+            if (float.IsNaN(targetFramesPerSecond) || float.IsInfinity(targetFramesPerSecond) || targetFramesPerSecond < 1f)
+                throw new ArgumentOutOfRangeException(nameof(targetFramesPerSecond));
+            if (float.IsNaN(maximumMilliseconds) || float.IsInfinity(maximumMilliseconds) || maximumMilliseconds < 0f)
+                throw new ArgumentOutOfRangeException(nameof(maximumMilliseconds));
+            if (float.IsNaN(minimumMilliseconds) || minimumMilliseconds < 0f || minimumMilliseconds > maximumMilliseconds)
+                throw new ArgumentOutOfRangeException(nameof(minimumMilliseconds));
+
+            _targetFramesPerSecond = targetFramesPerSecond;
+            _maximumBudgetMilliseconds = maximumMilliseconds;
+            _minimumBudgetMilliseconds = minimumMilliseconds;
+        }
+
         private void OnEnable() => _budgetFrame = -1;
 
         private void Update()

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0]
+
+- Added built-in `Mwm.Tick.GameTick` with one persistent Unity driver initialized before scene code. Removed the bootstrap sample from new installations.
+- Added programmatic configuration for the global driver's frame budget and interval cap. Existing sample users can switch to the runtime API and remove the imported bootstrap.
+
 ## [0.2.0]
 
 - Added `TickPriority.Deferrable` and `TickPriority.Critical`. The `GameTick` sample defaults to deferrable work.

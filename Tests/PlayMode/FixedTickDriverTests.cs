@@ -2,12 +2,41 @@ using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace Mwm.Tick.Tests
 {
     public sealed class FixedTickDriverTests
     {
+        [UnityTest]
+        public IEnumerator GameTickStartsWithoutSceneSetupAndSurvivesSceneUnload()
+        {
+            var owner = GameObject.Find(nameof(GameTick));
+            Assert.IsNotNull(owner);
+            var tickable = new Tickable();
+            var scene = SceneManager.CreateScene(nameof(GameTickStartsWithoutSceneSetupAndSurvivesSceneUnload));
+            try
+            {
+                Assert.IsTrue(GameTick.Register(tickable));
+                Assert.IsFalse(GameTick.Register(tickable));
+                for (int step = 0; step < 5 && tickable.CallCount == 0; step++)
+                    yield return new WaitForFixedUpdate();
+                Assert.Greater(tickable.CallCount, 0);
+
+                SceneManager.MoveGameObjectToScene(new GameObject("Scene test marker"), scene);
+                yield return SceneManager.UnloadSceneAsync(scene);
+                Assert.AreSame(owner, GameObject.Find(nameof(GameTick)));
+                Assert.IsTrue(GameTick.Unregister(tickable));
+            }
+            finally
+            {
+                GameTick.Unregister(tickable);
+                if (scene.isLoaded)
+                    SceneManager.UnloadSceneAsync(scene);
+            }
+        }
+
         [UnityTest]
         public IEnumerator MultipleFixedStepsShareTheSameRenderedFrameBudget()
         {
