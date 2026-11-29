@@ -4,13 +4,13 @@ Install `package.json` through **Window > Package Manager > Install package from
 
 ## Share one scheduler across views
 
-Import **Shared View Ticks** from the package's **Samples** tab. Add `SharedTickBootstrap` to an active root GameObject in your startup scene and configure the accompanying `FixedTickDriver`. The bootstrap owns the shared scheduler across scene loads. Load it before enabling any consuming views.
+Import **Shared View Ticks** from the package's **Samples** tab. Add `GameTickBootstrap` to an active root GameObject in your startup scene and configure the accompanying `FixedTickDriver`. The bootstrap owns the shared scheduler across scene loads. Load it before enabling any consuming views.
 
 ```csharp
 private const int RefreshIntervalMilliseconds = 100;
 
-private void OnEnable() => ViewTicks.Register(this, intervalMilliseconds: RefreshIntervalMilliseconds);
-private void OnDisable() => ViewTicks.Unregister(this);
+private void OnEnable() => GameTick.Register(this, intervalMilliseconds: RefreshIntervalMilliseconds);
+private void OnDisable() => GameTick.Unregister(this);
 ```
 
 The [Shared View Ticks sample](Samples~/SharedViewTicks/README.md) shows a complete `ITickable` view and its assembly references.
@@ -33,6 +33,6 @@ Call `Unregister` when a consumer disables or is destroyed. An inactive consumer
 
 ## Adopt from Deckfleet or Porrang
 
-Add the package and set up the shared view bootstrap. Switch views from `TickManager.Instance.Register` and `TickManager.Instance.Unregister` to `ViewTicks.Register` and `ViewTicks.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Start timing-sensitive callers with `Register(this)` and assign millisecond intervals where a lower update frequency is acceptable.
+Add the package and set up the shared view bootstrap. Switch views from `TickManager.Instance.Register` and `TickManager.Instance.Unregister` to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Start timing-sensitive callers with `Register(this)` and assign millisecond intervals where a lower update frequency is acceptable.
 
 The package declares Unity 6000.0 as its minimum. On Windows, the package passed 11 Edit Mode tests and one Play Mode test in Unity 6000.4.11f1, including loading a prefab with the previous cap field. A separate Play Mode test verified registration, duplicate bootstrap handling, and teardown with the sample copied into a consuming project. The runtime and sample also compiled against Unity 6000.0.25f1 assemblies. Player targets remain unverified.

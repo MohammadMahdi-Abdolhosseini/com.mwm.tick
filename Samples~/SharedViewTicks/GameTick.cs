@@ -4,14 +4,14 @@ using UnityEngine;
 
 namespace Mwm.Tick.Samples
 {
-    public static class ViewTicks
+    public static class GameTick
     {
         private static TickScheduler _scheduler;
 
         public static bool Register(ITickable view, double intervalMilliseconds = 0, bool stagger = true)
         {
             var scheduler = _scheduler ?? throw new InvalidOperationException(
-                "View ticks are unavailable. Add SharedTickBootstrap to the startup scene and initialize it before enabling tick consumers.");
+                "Game ticks are unavailable. Add GameTickBootstrap to the startup scene and initialize it before enabling tick consumers.");
             return scheduler.Register(view, intervalMilliseconds, stagger);
         }
 

@@ -2,7 +2,7 @@
 
 ## [0.1.3]
 
-- Renamed the sample initializer to `SharedTickBootstrap` for use with any tick consumer. Keep the existing script GUID when updating an imported sample and update code references to the new class name.
+- Renamed the static sample entry point to `GameTick` and the initializer to `GameTickBootstrap`. Update an imported sample in place to preserve its script GUIDs, then update code references.
 
 ## [0.1.2]
 
