@@ -14,6 +14,8 @@ namespace Mwm.Tick
         private readonly Dictionary<double, PhaseGroup> _phaseGroups = new Dictionary<double, PhaseGroup>();
         private readonly Queue<Entry> _fixedEntries = new Queue<Entry>();
         private readonly DueQueue _dueEntries = new DueQueue();
+        private readonly DueQueue _deferrableStepEntries = new DueQueue();
+        private readonly DueQueue _criticalEntries = new DueQueue();
         private readonly Action<Exception> _onCallbackException;
         private double _elapsed;
         private double _fixedStep;
@@ -59,26 +61,32 @@ namespace Mwm.Tick
         /// Registers an interval in milliseconds. Staggering spreads equal intervals across their first period.
         /// Zero selects every-step dispatch. Duplicate registrations preserve the existing schedule.
         /// </summary>
-        public bool Register(ITickable tickable, double intervalMilliseconds, bool stagger = true)
+        public bool Register(ITickable tickable, double intervalMilliseconds, bool stagger = true) =>
+            Register(tickable, intervalMilliseconds,
+                intervalMilliseconds == 0 ? TickPriority.Critical : TickPriority.Deferrable, stagger);
+
+        public bool Register(ITickable tickable, double intervalMilliseconds, TickPriority priority, bool stagger = true)
         {
             if (tickable == null)
                 throw new ArgumentNullException(nameof(tickable));
             if (double.IsNaN(intervalMilliseconds) || double.IsInfinity(intervalMilliseconds) || intervalMilliseconds < 0)
                 throw new ArgumentOutOfRangeException(nameof(intervalMilliseconds));
+            if (priority != TickPriority.Deferrable && priority != TickPriority.Critical)
+                throw new ArgumentOutOfRangeException(nameof(priority));
             if (_entries.ContainsKey(tickable))
                 return false;
 
             double intervalSeconds = intervalMilliseconds == 0 ? 0 : Math.Max(intervalMilliseconds / 1000, double.Epsilon);
             var entry = new Entry(tickable, intervalSeconds, _elapsed, _nextOrder++);
             _entries.Add(tickable, entry);
-            if (intervalMilliseconds == 0)
+            if (intervalMilliseconds == 0 && priority == TickPriority.Critical)
             {
                 _fixedEntries.Enqueue(entry);
                 return true;
             }
 
             double delay = entry.Interval;
-            if (stagger)
+            if (stagger && priority == TickPriority.Deferrable && intervalMilliseconds > 0)
             {
                 if (!_phaseGroups.TryGetValue(entry.Interval, out var group))
                 {
@@ -100,7 +108,10 @@ namespace Mwm.Tick
             }
 
             entry.Due = Math.Max(_elapsed + delay, _firstFutureDeadline);
-            _dueEntries.Add(entry);
+            entry.Queue = priority == TickPriority.Critical
+                ? _criticalEntries
+                : intervalMilliseconds == 0 ? _deferrableStepEntries : _dueEntries;
+            entry.Queue.Add(entry);
             return true;
         }
 
@@ -112,7 +123,7 @@ namespace Mwm.Tick
             _entries.Remove(tickable);
             entry.Registered = false;
             if (entry.HeapIndex >= 0)
-                _dueEntries.Remove(entry);
+                entry.Queue.Remove(entry);
             if (entry.PhaseGroup != null && --entry.PhaseGroup.Count == 0)
                 _phaseGroups.Remove(entry.Interval);
 
@@ -120,7 +131,10 @@ namespace Mwm.Tick
         }
 
         /// <summary>Advances game time and runs the work eligible for this fixed step.</summary>
-        public void Advance(double fixedStepSeconds)
+        public void Advance(double fixedStepSeconds) => Advance(fixedStepSeconds, null);
+
+        /// <summary>Advances game time and optionally checks an external budget before each deferrable callback.</summary>
+        public void Advance(double fixedStepSeconds, Func<bool> canRunDeferrable)
         {
             ValidateFixedStep(fixedStepSeconds);
             if (_advancing)
@@ -152,32 +166,58 @@ namespace Mwm.Tick
                     Dispatch(entry, scheduled: false);
                 }
 
-                while ((cap == 0 || LastStepIntervalCallbackAttempts < cap) && HasIntervalBacklog)
-                {
-                    var entry = _dueEntries.First;
-                    _dueEntries.Remove(entry);
-                    try
-                    {
-                        Dispatch(entry, scheduled: true);
-                    }
-                    finally
-                    {
-                        if (entry.Registered)
-                        {
-                            // Keep fractional cadence. If overdue by a whole period, resume from now.
-                            double nextDue = entry.Due + entry.Interval;
-                            if (nextDue <= _dueThrough)
-                                nextDue = Math.Max(_elapsed + entry.Interval, _firstFutureDeadline);
+                while (_criticalEntries.Count > 0 && _criticalEntries.First.Due <= _dueThrough)
+                    DispatchDue(_criticalEntries.First);
 
-                            entry.Due = nextDue;
-                            _dueEntries.Add(entry);
-                        }
-                    }
+                int intervalAttemptsBeforeDeferrable = LastStepIntervalCallbackAttempts;
+                while (true)
+                {
+                    bool allowInterval = cap == 0 || LastStepIntervalCallbackAttempts - intervalAttemptsBeforeDeferrable < cap;
+                    var entry = NextDeferrable(allowInterval);
+                    if (entry == null || (canRunDeferrable != null && !canRunDeferrable()))
+                        break;
+
+                    DispatchDue(entry);
                 }
             }
             finally
             {
                 _advancing = false;
+            }
+        }
+
+        private Entry NextDeferrable(bool allowInterval)
+        {
+            var interval = allowInterval && HasIntervalBacklog ? _dueEntries.First : null;
+            if (_deferrableStepEntries.Count == 0 || _deferrableStepEntries.First.Due > _dueThrough)
+                return interval;
+
+            var step = _deferrableStepEntries.First;
+            if (interval == null || step.Due < interval.Due || (step.Due == interval.Due && step.Order < interval.Order))
+                return step;
+
+            return interval;
+        }
+
+        private void DispatchDue(Entry entry)
+        {
+            entry.Queue.Remove(entry);
+            try
+            {
+                Dispatch(entry, scheduled: entry.Interval > 0);
+            }
+            finally
+            {
+                if (entry.Registered)
+                {
+                    // Preserve cadence until a full interval is missed, then coalesce missed repetitions.
+                    double nextDue = entry.Due + entry.Interval;
+                    if (nextDue <= _dueThrough)
+                        nextDue = Math.Max(_elapsed + entry.Interval, _firstFutureDeadline);
+
+                    entry.Due = nextDue;
+                    entry.Queue.Add(entry);
+                }
             }
         }
 
@@ -247,6 +287,7 @@ namespace Mwm.Tick
             public readonly double Interval;
             public readonly long Order;
             public PhaseGroup PhaseGroup;
+            public DueQueue Queue;
             public double Due;
             public double LastRun;
             public int HeapIndex = -1;

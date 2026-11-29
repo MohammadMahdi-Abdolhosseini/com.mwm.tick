@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0]
+
+- Added `TickPriority.Deferrable` and `TickPriority.Critical`. The `GameTick` sample defaults to deferrable work.
+- The Unity driver now shares an adaptive CPU-time budget across fixed steps in a rendered frame. Set critical priority for work that must run on its due fixed step.
+
 ## [0.1.3]
 
 - Renamed the static sample entry point to `GameTick` and the initializer to `GameTickBootstrap`. Update an imported sample in place to preserve its script GUIDs, then update code references.

@@ -13,10 +13,11 @@ public sealed class StatusDisplay : MonoBehaviour, ITickable
 {
     private const float DefaultRefreshIntervalMilliseconds = 100f;
     [SerializeField, Min(0)] private float _intervalMilliseconds = DefaultRefreshIntervalMilliseconds;
+    [SerializeField] private TickPriority _priority = TickPriority.Deferrable;
 
     public bool IsActive => isActiveAndEnabled;
 
-    private void OnEnable() => GameTick.Register(this, _intervalMilliseconds);
+    private void OnEnable() => GameTick.Register(this, _intervalMilliseconds, priority: _priority);
     private void OnDisable() => GameTick.Unregister(this);
 
     public void Tick(float deltaTime)
@@ -27,3 +28,5 @@ public sealed class StatusDisplay : MonoBehaviour, ITickable
 ```
 
 Keep the bootstrap and its driver enabled for the lifetime of shared views. Load the startup scene before enabling consumers. If you open another scene directly during development, start the bootstrap first. For scene-local scheduling, pass a separate driver's `Scheduler` to the consumers from their scene bootstrap or prefab factory before activation.
+
+`GameTick.Register(this)` uses deferrable priority. Assign **Critical** only to callbacks that must run on their due fixed step. A registration keeps its selected priority until it is unregistered.

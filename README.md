@@ -23,16 +23,22 @@ For a custom simulation loop, create a `TickScheduler` with the initial fixed st
 
 ## Set the interval and cap
 
-- Use `Register(tickable)` or an interval of `0` for work that runs on every fixed step and bypasses the scheduled callback cap. Use this for timing-sensitive work.
+The `GameTick` sample defaults to `TickPriority.Deferrable`, including `GameTick.Register(this)`. Even with no requested interval, a deferrable callback can wait until a later rendered frame. Use `GameTick.Register(this, priority: TickPriority.Critical)` for work that must run every fixed step. With a positive interval, critical callbacks run on the fixed step when they become due and skip automatic staggering.
+
+The driver shares one wall-clock budget across all fixed steps in a rendered frame. It reduces that budget toward its configured minimum as smoothed frame time rises above the target. The defaults are 50 FPS and a budget between 0.25 ms and 2 ms. The oldest due deferrable work receives at least one attempt per rendered frame that has a fixed step. Callbacks already running finish, so a single expensive callback can overrun the budget. Overload can increase latency. The scheduler coalesces missed repetitions and gives the callback its actual elapsed game time.
+
+Direct calls to `TickScheduler.Register(tickable)` retain every-step critical behavior. Direct calls with a positive interval default to deferrable. A custom simulation loop can pass a budget check to `Advance`.
+
+- Use a critical registration with an interval of `0` for work that must run on every fixed step.
 - Use `Register(tickable, intervalMilliseconds: 100)` to spread callbacks of the same interval across their first period. At Unity's 20 ms fixed step, ten registrations at 100 ms made together land two per fixed step. The first callback can run before the full period. Set `stagger: false` to wait the full interval before the first callback.
 - Positive intervals are evaluated at fixed-step boundaries, so they run at most once per fixed step. At a 20 ms step, an un-staggered 50 ms interval generally alternates 60 ms and 40 ms gaps to maintain its average cadence.
-- Set the initial **Max Interval Callbacks Per Step** in the Inspector. To adjust it at runtime, set `driver.MaxIntervalCallbacksPerStep` in code. Zero is unlimited. The cap limits how many positive-interval callbacks can start during one fixed step. Excess due work carries forward in deadline order. Missed repetitions are skipped if the delay reaches a full interval. `Tick(deltaTime)` receives actual elapsed simulation seconds since the previous invocation or registration.
+- Set the initial **Max Interval Callbacks Per Step** in the Inspector. To adjust it at runtime, set `driver.MaxIntervalCallbacksPerStep` in code. The cap limits deferrable positive-interval callbacks per fixed step. Zero removes this count limit. Deferrable registrations still use the frame budget.
 - Check `HasIntervalBacklog` after a step to see whether due interval callbacks are still waiting. `LastStepIntervalCallbackAttempts` counts callbacks that started during the step, including those that threw. The cap measures attempts.
 
 Call `Unregister` when a consumer disables or is destroyed. An inactive consumer is removed when its next tick becomes eligible. A duplicate registration leaves the timing intact. To change an existing interval, unregister and register again. A callback can unregister pending work immediately. Work registered from inside a callback first becomes eligible on a later step.
 
 ## Adopt from Deckfleet or Porrang
 
-Add the package and set up the shared view bootstrap. Switch views from `TickManager.Instance.Register` and `TickManager.Instance.Unregister` to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Start timing-sensitive callers with `Register(this)` and assign millisecond intervals where a lower update frequency is acceptable.
+Add the package and set up `GameTickBootstrap`. Switch consumers to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Assign critical priority to timing-sensitive callers.
 
-The package declares Unity 6000.0 as its minimum. On Windows, the package passed 11 Edit Mode tests and one Play Mode test in Unity 6000.4.11f1, including loading a prefab with the previous cap field. A separate Play Mode test verified registration, duplicate bootstrap handling, and teardown with the sample copied into a consuming project. The runtime and sample also compiled against Unity 6000.0.25f1 assemblies. Player targets remain unverified.
+The package declares Unity 6000.0 as its minimum. Version 0.2.0 passed 13 Edit Mode and two Play Mode tests on Windows in Unity 6000.4.11f1. The sample also compiled in the test project. Frame-rate gains in a consuming game and player targets remain unmeasured.

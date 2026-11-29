@@ -9,6 +9,42 @@ namespace Mwm.Tick.Tests
         private const float FixedStep = 0.02f;
 
         [Test]
+        public void ExhaustedBudgetDefersOnlyDeferrableWorkAndAccumulatesDelta()
+        {
+            var scheduler = new TickScheduler(FixedStep);
+            var deferredDeltas = new List<float>();
+            var criticalDeltas = new List<float>();
+            scheduler.Register(new Tickable(deferredDeltas.Add), 0, TickPriority.Deferrable);
+            scheduler.Register(new Tickable(criticalDeltas.Add), 40, TickPriority.Critical);
+
+            scheduler.Advance(FixedStep, () => false);
+            scheduler.Advance(FixedStep, () => false);
+            Assert.IsEmpty(deferredDeltas);
+            Assert.AreEqual(1, criticalDeltas.Count);
+            Assert.AreEqual(0.04f, criticalDeltas[0], 1e-6f);
+
+            scheduler.Advance(FixedStep, () => true);
+            Assert.AreEqual(1, deferredDeltas.Count);
+            Assert.AreEqual(0.06f, deferredDeltas[0], 1e-6f);
+        }
+
+        [Test]
+        public void ZeroIntervalDeferrableWorkRespectsTheBudgetWithoutConsumingTheIntervalCap()
+        {
+            var scheduler = new TickScheduler(FixedStep) { MaxIntervalCallbacksPerStep = 1 };
+            int zeroIntervalCalls = 0;
+            int intervalCalls = 0;
+            scheduler.Register(new Tickable(_ => zeroIntervalCalls++), 0, TickPriority.Deferrable);
+            scheduler.Register(new Tickable(_ => intervalCalls++), 1, TickPriority.Deferrable);
+
+            scheduler.Advance(FixedStep, () => true);
+
+            Assert.AreEqual(1, zeroIntervalCalls);
+            Assert.AreEqual(1, intervalCalls);
+            Assert.AreEqual(1, scheduler.LastStepIntervalCallbackAttempts);
+        }
+
+        [Test]
         public void EqualIntervalsSpreadAcrossTheFirstPeriod()
         {
             var scheduler = new TickScheduler(FixedStep);

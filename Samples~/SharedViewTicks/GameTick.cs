@@ -8,11 +8,12 @@ namespace Mwm.Tick.Samples
     {
         private static TickScheduler _scheduler;
 
-        public static bool Register(ITickable view, double intervalMilliseconds = 0, bool stagger = true)
+        public static bool Register(ITickable tickable, double intervalMilliseconds = 0, bool stagger = true,
+            TickPriority priority = TickPriority.Deferrable)
         {
             var scheduler = _scheduler ?? throw new InvalidOperationException(
                 "Game ticks are unavailable. Add GameTickBootstrap to the startup scene and initialize it before enabling tick consumers.");
-            return scheduler.Register(view, intervalMilliseconds, stagger);
+            return scheduler.Register(tickable, intervalMilliseconds, priority, stagger);
         }
 
         public static bool Unregister(ITickable view) => _scheduler?.Unregister(view) ?? false;

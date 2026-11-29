@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -7,6 +8,40 @@ namespace Mwm.Tick.Tests
 {
     public sealed class FixedTickDriverTests
     {
+        [UnityTest]
+        public IEnumerator MultipleFixedStepsShareTheSameRenderedFrameBudget()
+        {
+            var owner = new GameObject(nameof(MultipleFixedStepsShareTheSameRenderedFrameBudget));
+            try
+            {
+                var driver = owner.AddComponent<FixedTickDriver>();
+                var budget = typeof(FixedTickDriver).GetField("_maximumBudgetMilliseconds",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                budget.SetValue(driver, 0f);
+                var first = new Tickable();
+                var second = new Tickable();
+                var critical = new Tickable();
+                driver.Scheduler.Register(first, 0, TickPriority.Deferrable);
+                driver.Scheduler.Register(second, 0, TickPriority.Deferrable);
+                driver.Scheduler.Register(critical, 0, TickPriority.Critical);
+
+                owner.SendMessage("FixedUpdate");
+                owner.SendMessage("FixedUpdate");
+                Assert.AreEqual(1, first.CallCount + second.CallCount);
+                Assert.AreEqual(2, critical.CallCount);
+
+                for (int step = 0; step < 5 && second.CallCount == 0; step++)
+                    yield return new WaitForFixedUpdate();
+
+                Assert.AreEqual(1, second.CallCount);
+                Assert.GreaterOrEqual(second.FirstDelta, 3 * Time.fixedDeltaTime - 1e-6f);
+            }
+            finally
+            {
+                Object.Destroy(owner);
+            }
+        }
+
         [UnityTest]
         public IEnumerator FixedUpdateUsesTheRuntimeSchedulerCap()
         {
