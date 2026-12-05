@@ -46,3 +46,9 @@ Call `Unregister` when a consumer disables or is destroyed. An inactive consumer
 Add the package and switch consumers to `GameTick.Register` and `GameTick.Unregister`. Use `Mwm.Tick.ITickable` with the existing `IsActive` and `Tick(float)` signatures. Migrate scene or prefab references before removing the original manager script. Assign critical priority to timing-sensitive callers.
 
 The package declares Unity 6000.0 as its minimum. Version 0.3.0 passed 13 Edit Mode and three Play Mode tests on Windows in Unity 6000.4.11f1, including automatic startup and scene unload. Frame-rate gains in a consuming game and player targets remain unmeasured.
+
+## Adoption guide
+
+Use explicit critical priority for every-step simulation and stagger periodic view refreshes. Use the interval backlog and callback counts to diagnose slow catch-up.
+
+See the [package skill](.agents/skills/mwm-tick/SKILL.md) for implementation, migration, and verification guidance.
